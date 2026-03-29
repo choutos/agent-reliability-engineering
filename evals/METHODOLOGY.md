@@ -107,6 +107,52 @@ Trend categories:
 
 Computed by: `scripts/compute-impk.sh`
 
+### imp@baseline
+
+imp@baseline anchors performance to a fixed reference week instead of the immediately prior week.
+This catches slow, monotonic regressions that imp@week misses.
+
+**The blind spot in imp@week alone:**
+If an agent degrades from 4.5 → 4.3 → 4.1 → 3.9 over four weeks, each imp@week is −0.2
+(visible). But if the drop is 0.05/week the consecutive deltas all read "stable" while the
+cumulative drift is −0.2+ — invisible to imp@week, visible to imp@baseline.
+
+```
+imp@baseline = avg_score(current_week) - avg_score(baseline_week)
+```
+
+Computed by: `scripts/compute-impk.sh --baseline <WEEK>`
+
+**When to use it:**
+- After 4+ weeks of data, set your first eval week as the baseline.
+- After a significant config change, set that week as a new anchor to measure the
+  cumulative effect of subsequent tuning.
+- Run both reports side by side: imp@week shows weekly volatility, imp@baseline shows
+  whether the agent is better or worse than when you started.
+
+**Example:**
+
+```
+$ ./compute-impk.sh 2026-W16 --baseline 2026-W12
+
+imp@week report
+Current week : 2026-W16
+Previous week: 2026-W15
+...
+
+imp@baseline report
+Baseline week: 2026-W12
+Current week : 2026-W16
+
+Agent        Current   Baseline  imp@baseline  Trend
+------------ --------  --------  ------------  ----------
+Ada          3.70      4.50      -0.80         regressing
+Rita         4.10      4.00      +0.10         stable
+```
+
+Ada's imp@week may have appeared "stable" for weeks, but imp@baseline reveals −0.80
+cumulative drift since the anchor — a real regression worth investigating.
+
 ### imp@skill
 
 imp@skill measures the performance change after a skill is added or modified.

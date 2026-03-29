@@ -488,6 +488,7 @@ The imp@k (improvement-at-k) metrics system tracks performance deltas over time.
 | Metric | Formula | What It Tells You |
 |---|---|---|
 | **imp@week** | `avg_score(this_week) - avg_score(last_week)` | Weekly performance trajectory |
+| **imp@baseline** | `avg_score(current_week) - avg_score(anchor_week)` | Cumulative drift from a fixed reference point |
 | **imp@skill** | `avg_score(after_skill) - avg_score(before_skill)` | Impact of a specific skill addition |
 | **imp@config** | `avg_score(after_change) - avg_score(before_change)` | Impact of a config change |
 | **imp@model** | `avg_score(new_model) - avg_score(old_model)` | Impact of switching models |
@@ -501,6 +502,13 @@ imp@week < -0.2  → Regressing  ↓
 ```
 
 Three consecutive weeks of regression triggers an investigation. Not a panic, an investigation. Maybe the tasks got harder. Maybe the model provider shipped an update. Maybe a skill is interfering with other skills. The point is: you notice.
+
+**imp@week's blind spot.** A slow monotonic degradation reads as "stable" every week. If an agent drops 0.05/week, each consecutive delta is within the stable band — but after 8 weeks you have lost 0.4 points. `imp@baseline` catches this: anchor to a fixed reference week and the cumulative drift is always visible.
+
+```bash
+# Run both reports together
+./metrics/scripts/compute-impk.sh --baseline 2026-W12
+```
 
 #### Example: imp@skill Measurement
 
