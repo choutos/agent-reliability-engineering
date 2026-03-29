@@ -11,6 +11,7 @@ Our adaptation for production agent systems:
 | Metric | What it measures | Formula |
 |--------|-----------------|---------|
 | **imp@week** | Weekly performance delta per agent | avg_score(week N) - avg_score(week N-1) |
+| **imp@baseline** | Cumulative drift from a fixed anchor week | avg_score(current) - avg_score(baseline) |
 | **imp@skill** | Performance change after adding a skill | avg_score(after) - avg_score(before) |
 
 ### Trend Categories
@@ -39,7 +40,7 @@ Gathers automated metrics from agent session logs and memory files.
 
 ### `compute-impk.sh`
 
-Calculates imp@week by comparing consecutive weekly result files.
+Calculates imp@week (and optionally imp@baseline) by comparing weekly result files.
 
 ```bash
 # Auto-detect latest two weeks
@@ -50,7 +51,19 @@ Calculates imp@week by comparing consecutive weekly result files.
 
 # Compare two specific weeks
 ./scripts/compute-impk.sh 2026-W14 2026-W13
+
+# Add baseline anchoring (catches slow multi-week regressions)
+./scripts/compute-impk.sh --baseline 2026-W12
+
+# Current week vs prior + both vs fixed baseline
+./scripts/compute-impk.sh 2026-W16 --baseline 2026-W12
 ```
+
+**Why use `--baseline`?**
+`imp@week` compares each week to the previous one. A slow monotonic degradation
+(e.g. −0.05/week) reads as "stable" every week while the cumulative loss grows.
+`--baseline` anchors to a fixed reference week so total drift is always visible.
+Use your first evaluation week or a post-stabilization week as the anchor.
 
 ### `track-skill-impact.sh`
 
